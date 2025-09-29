@@ -1,44 +1,47 @@
-
 const cards = document.querySelectorAll('.card');
 const links = document.querySelectorAll('.link');
 
-// Fecth data from JSON file
+let data = [];
+
+// Charger les données
 fetch('data.json')
-.then((Response) => Response.json())
-.then((data) => {
-    // Loop through each card and update the content
-    cards.forEach((card, index) => {
-        const title = card.querySelector('.card-type');
-        const current = card.querySelector('.current-hours');
-        const previous = card.querySelector('.previous-hours');
+  .then(res => res.json())
+  .then(json => {
+    data = json;
+    updateCards("weekly"); // valeur par défaut
+  })
+  .catch(err => console.error(err));
 
-        // Update the content based on the selected time frame
-        title.textContent = data[index].title;
-        current.textContent = data[index].timeframes.weekly.current + "hrs";
-        previous.textContent =
-        "Last Week - " + data[index].timeframes.weekly.previous + "hrs";
+// Fonction qui met à jour toutes les cartes selon timeframe
+function updateCards(timeframe) {
+  cards.forEach((card, index) => {
+    const title = card.querySelector('.card-type');
+    const current = card.querySelector('.current-hours');
+    const previous = card.querySelector('.previous-hours');
 
-        // Link event listeners
-        links.forEach((link) => {
-            link.addEventListener("click", (e) => {
-                e.preventDefault(); // Prevent default link behavior
+    title.textContent = data[index].title;
+    current.textContent = data[index].timeframes[timeframe].current + "hrs";
 
-                const timeframe = link.getAttribute("data-timeframe");
-                current.textContent =
-                data[index].timeframes[timeframe].current + "hrs";
-                const reducedName = timeframe.replace(/ly$/i, "");
-                const goodName = reducedName.replace(/i/i, "y");
+    let timeframeLabel = "";
+    if (timeframe === "daily") timeframeLabel = "Day";
+    if (timeframe === "weekly") timeframeLabel = "Week";
+    if (timeframe === "monthly") timeframeLabel = "Month";
 
-                previous.textContent =
-                "Last " +
-                goodName +
-                " - " +
-                data[index].timeframes[timeframe].previous + "hrs";
-                links.forEach((link => link.classList.remove("activated")));
-                link.classList.add("activated");
-            });
-        });
-    });
-})
+    previous.textContent = `Last ${timeframeLabel} - ${data[index].timeframes[timeframe].previous}hrs`;
+  });
+}
 
-.catch((Error) => console.error(Error));
+// Ajouter les listeners UNE seule fois
+links.forEach(link => {
+  link.addEventListener("click", e => {
+    e.preventDefault();
+    const timeframe = link.dataset.timeframe;
+
+    // toggle état actif
+    links.forEach(l => l.classList.remove("activated"));
+    link.classList.add("activated");
+
+    // maj affichage
+    updateCards(timeframe);
+  });
+});
